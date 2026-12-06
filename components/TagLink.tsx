@@ -1,6 +1,6 @@
 // components/TagLink.tsx
 import Link from "next/link";
-import { FaTag } from "react-icons/fa";
+import { MdOutlineLabel } from "react-icons/md";
 
 interface TagLinkProps {
   name: string;
@@ -10,9 +10,9 @@ const TagLink: React.FC<TagLinkProps> = ({ name }) => {
   const iconFromName = (name: string) => {
     switch (name) {
       case "Tag":
-        return <FaTag />;
+        return <MdOutlineLabel size="1.2em" />;
       default:
-        return <FaTag />;
+        return <MdOutlineLabel size="1.2em" />;
     }
   };
 
