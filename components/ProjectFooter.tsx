@@ -31,7 +31,7 @@ const ProjectFooter: React.FC<ProjectFooterProps> = ({
     <div className="text-base text-center items-center mx-auto">
       <p className="mb-4 md:mb-6">{description}</p>
       {tags && (
-        <div className="flex mx-auto justify-center mb-4 md:mb-6">
+        <div className="flex flex-wrap mx-auto justify-center items-center gap-y-2 mb-4 md:mb-6">
           <div className="hidden md:flex md:mr-6">Tags: </div>
           {splitTags.map((tag, index) => (
             <TagLink key={index} name={tag} />
@@ -39,14 +39,14 @@ const ProjectFooter: React.FC<ProjectFooterProps> = ({
         </div>
       )}
       {(details || link) && (
-        <div className="flex mx-auto justify-center mb-4 md:mb-6">
+        <div className="flex flex-wrap mx-auto justify-center items-center gap-y-2 mb-4 md:mb-6">
           <div className="hidden md:flex md:mr-6">Links: </div>
           {link && <ExternalLink name="Live Site" url={link} />}
           {details && <ExternalLink name="Further Details" url={details} />}
         </div>
       )}
       {path && (
-        <div className="flex mx-auto justify-center mb-4 md:mb-6">
+        <div className="flex flex-wrap mx-auto justify-center items-center gap-y-2 mb-4 md:mb-6">
           <div className="hidden md:flex md:mr-6">Screenshots: </div>
           {mobile && <ScreenshotLink name="Mobile" path={path} url={mobile} />}
           {tablet && <ScreenshotLink name="Tablet" path={path} url={tablet} />}

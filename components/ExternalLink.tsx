@@ -23,9 +23,9 @@ const ExternalLink: React.FC<ExternalLinkProps> = ({ name, url }) => {
     <Link
       href={url}
       target="_blank"
-      className="flex justify-between mx-2 md:mx-3 hover:text-accent-dark dark:hover:text-accent-light"
+      className="flex items-center whitespace-nowrap mx-2 md:mx-3 hover:text-accent-dark dark:hover:text-accent-light"
     >
-      <i className="mr-1 mt-1">{iconFromName(name)}</i>
+      <i className="mr-1">{iconFromName(name)}</i>
       <span>{name}</span>
     </Link>
   );

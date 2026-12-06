@@ -50,7 +50,7 @@ type RootLayoutProps = {
 
 const RootLayout = ({ children }: RootLayoutProps) => {
   return (
-    <html lang="en" className={russoOne.variable}>
+    <html lang="en" className={russoOne.variable} suppressHydrationWarning>
       <body className="flex flex-col bg-light-1 dark:bg-black">
         <Providers>
           <div className="mx-auto max-w-7xl sm:px-8 lg:px-16">
