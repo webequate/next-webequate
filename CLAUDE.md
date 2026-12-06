@@ -57,8 +57,10 @@ next-webequate/
 │   │   └── [id]/
 │   │       └── page.tsx          # Server component: same as projects/[id] but robots: no-index
 │   └── api/
-│       └── send-email/
-│           └── route.ts          # POST: contact form → Nodemailer. GET: health ping
+│       ├── send-email/
+│       │   └── route.ts          # POST: contact form → Nodemailer. GET: health ping
+│       └── bot-check-failure/
+│           └── route.ts          # POST: visitor blocked by Turnstile → alert to ADMIN_EMAIL_TO
 │
 ├── components/                   # Shared UI components (25 files)
 │   ├── WebEquateLogo.tsx         # Inline SVG logo with accent rectangles (used as home link)
@@ -91,13 +93,16 @@ next-webequate/
 │
 ├── hooks/
 │   ├── useScrollToTop.tsx        # Returns scroll-to-top button JSX; shows after 400px scroll
-│   └── useThemeSwitcher.tsx      # Returns [activeTheme, setTheme]; persists to localStorage
+│   ├── useThemeSwitcher.tsx      # Returns [activeTheme, setTheme]; persists to localStorage
+│   └── useBotCheckFailureReport.ts # ContactForm: reports a failed spam check to /api/bot-check-failure
 │
 ├── interfaces/
 │   └── ContactForm.ts            # ContactForm interface (name, email, subject, message, website)
 │
 ├── lib/
-│   └── seo.ts                    # generateSeoMetadata(): centralised Next.js Metadata factory
+│   ├── seo.ts                    # generateSeoMetadata(): centralised Next.js Metadata factory
+│   ├── adminEmail.ts             # sendAdminEmail(): ADMIN_EMAIL_TO only, never EMAIL_TO/EMAIL_CC
+│   └── botCheckAlert.ts          # Spam-check failure alert: error-code explanations, throttle
 │
 ├── types/
 │   ├── basics.ts                 # Basics and SocialLink (matches data/basics.json)
@@ -173,6 +178,9 @@ All variables are required in production unless marked optional. Copy `.env.temp
 | `NEXT_PUBLIC_ASSET_URL` | Yes | Base URL for public assets |
 | `NEXT_PUBLIC_GTM_ID` | Yes | Google Tag Manager container ID (e.g. `GTM-XXXXXXX`) |
 | `NEXT_PUBLIC_GA_ID` | No | Google Analytics measurement ID |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Yes | Cloudflare Turnstile site key (test key `1x00000000000000000000AA` always passes locally) |
+| `TURNSTILE_SECRET_KEY` | Yes | Cloudflare Turnstile secret; without it every contact form submission is rejected |
+| `ADMIN_EMAIL_TO` | Yes | Where admin/operational alerts go (webequate@gmail.com on every site). Never falls back to `EMAIL_TO`; unset means no alerts |
 
 `NEXT_PUBLIC_*` variables are embedded at build time and exposed to the browser. Never put secrets in `NEXT_PUBLIC_*` variables.
 
@@ -313,6 +321,7 @@ These types exist for a potential experience/résumé section. There is no `data
 | `/projects/[id]` | `app/projects/[id]/page.tsx` | SEO-indexed project detail with prev/next |
 | `/featured/[id]` | `app/featured/[id]/page.tsx` | Same as `/projects/[id]` but `robots: { index: false }` |
 | `/api/send-email` | `app/api/send-email/route.ts` | POST: contact form handler; GET: health check |
+| `/api/bot-check-failure` | `app/api/bot-check-failure/route.ts` | POST: emails ADMIN_EMAIL_TO when a visitor can't pass the spam check |
 
 Dynamic project pages use `generateStaticParams` to pre-render all IDs at build time. The `params` object is typed as `Promise<{ id: string }>` — always `await params` before use (React 19 async params).
 
@@ -456,6 +465,14 @@ Server-side validation mirrors client validation. The route (`app/api/send-email
 
 The route is `export const runtime = "nodejs"` and `export const dynamic = "force-dynamic"`.
 
+### Spam check (Turnstile) failures
+
+The Send button stays disabled until Cloudflare Turnstile returns a token. So a visitor is never silently stuck, `ContactForm`:
+
+1. Treats a Turnstile error, an unsupported browser, a script that fails to load, or no answer within 20 seconds (`BOT_CHECK_TIMEOUT_MS`) as a failure. It shows an explanation with a **Try again** button that remounts the widget.
+2. Through `useBotCheckFailureReport`, POSTs the failure to `/api/bot-check-failure` once the visitor has typed something. It waits 3 seconds after typing, or sends on `pagehide`, at most once per page load. It sends the error code, name, email and honeypot, but never the message.
+3. The route emails **`ADMIN_EMAIL_TO` only** via `lib/adminEmail.ts`, with a plain-English explanation of the error code and Reply-To set to the visitor's email. It sends at most one alert per 30 minutes per server instance and counts the held-back ones. Admin messages must never go to `EMAIL_TO`/`EMAIL_CC`: on client sites those are the client.
+
 ### Project detail pages
 
 Project detail is split across two files:
@@ -565,19 +582,23 @@ The project uses **Vitest** with **React Testing Library** and **jsdom**. All te
 |---|---|---|
 | `next/image` | `__tests__/mocks/next-image.tsx` | Renders a plain `<img>` (avoids Next.js image optimisation in tests) |
 | `next/link` | `__tests__/mocks/next-link.tsx` | Renders a plain `<a>` (avoids Next.js router in tests) |
+| `@marsidev/react-turnstile` | `__tests__/mocks/react-turnstile.tsx` | Buttons that simulate pass/expiry/error/script failure (Cloudflare's script can't run in jsdom). Loaded with `vi.mock` in `ContactForm.test.tsx` |
 
 ### Test files
 
 | File | What it covers |
 |---|---|
 | `__tests__/lib/seo.test.ts` | `generateSeoMetadata()` — canonical URLs, OG image handling, Twitter cards, robots settings |
-| `__tests__/components/ContactForm.test.tsx` | Field rendering, input state, loading state, success/error/network paths, fetch payload (including honeypot field) |
+| `__tests__/components/ContactForm.test.tsx` | Field rendering, input state, Turnstile gating and re-verification, loading state, success/error/network paths, fetch payload (honeypot + token), spam-check failure message, retry, timeout and failure reporting |
 | `__tests__/components/SocialButton.test.tsx` | Icon per social name, href, `target="_blank"`, unknown name fallback |
 | `__tests__/components/ProjectHeader.test.tsx` | Title, prev/next links, invisible placeholders, path-based hrefs |
 | `__tests__/components/ContactDetails.test.tsx` | All conditional fields, mailto and https link construction |
 | `__tests__/components/ScreenshotLink.test.tsx` | Label text, href construction, `target="_blank"`, fallback icon |
 | `__tests__/components/ProjectFooter.test.tsx` | Description, tag splitting, links section, screenshots section |
 | `__tests__/components/ServiceGrid.test.tsx` | Title/description, valid icon, invalid icon fallback text |
+| `__tests__/api/send-email.test.ts` | Contact route: Turnstile verification, Gmail send, honeypot, validation, HTML escaping, error handling |
+| `__tests__/api/bot-check-failure.test.ts` | Alert route: ADMIN_EMAIL_TO only, content, Reply-To, sanitising, honeypot, 30-minute throttle, error-code text |
+| `__tests__/lib/adminEmail.test.ts` | `sendAdminEmail()` never falls back to EMAIL_TO, no CC/BCC |
 | `__tests__/hooks/useThemeSwitcher.test.tsx` | Default theme, localStorage restore, class toggling, no re-read after mount (regression guard for infinite-loop fix) |
 
 ### Conventions
