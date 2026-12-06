@@ -1,14 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useSwipeable } from "react-swipeable";
 import { useEffect, useState } from "react";
 import type { Project } from "@/types/project";
 import type { SocialLink } from "@/types/basics";
 import Header from "@/components/Header";
 import ProjectHeader from "@/components/ProjectHeader";
 import ProjectFooter from "@/components/ProjectFooter";
+import ProjectImageCarousel from "@/components/ProjectImageCarousel";
+import { projectImages } from "@/lib/projectImages";
 import Footer from "@/components/Footer";
 
 type ProjectDetailClientProps = {
@@ -42,23 +42,14 @@ const ProjectDetailClient = ({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const handlers = useSwipeable({
-    onSwipedLeft: () => {
-      if (!nextProject) return;
-      if (isMobile) {
-        router.push(`/${path}/${nextProject.id}`);
-      }
-    },
-    onSwipedRight: () => {
-      if (!prevProject) return;
-      if (isMobile) {
-        router.push(`/${path}/${prevProject.id}`);
-      }
-    },
-    preventScrollOnSwipe: true,
-    trackTouch: true,
-    trackMouse: false,
-  });
+  // On phones, swiping past the first or last image moves to the
+  // previous or next project.
+  const goToPrevProject = () => {
+    if (isMobile && prevProject) router.push(`/${path}/${prevProject.id}`);
+  };
+  const goToNextProject = () => {
+    if (isMobile && nextProject) router.push(`/${path}/${nextProject.id}`);
+  };
 
   return (
     <div className="mx-auto">
@@ -71,15 +62,12 @@ const ProjectDetailClient = ({
           nextId={nextProject?.id}
           path={path}
         />
-        <Image
-          {...handlers}
-          src={`/${project.mainImage}`}
-          alt={project.name}
-          width={1022}
-          height={662}
-          priority
-          sizes="(max-width: 1022px) 100vw, 1022px"
-          className="mx-auto w-full max-w-[1022px] h-auto ring-1 ring-dark-3 dark:ring-light-3 mb-4"
+        <ProjectImageCarousel
+          key={project.id}
+          images={projectImages(project)}
+          name={project.name}
+          onSwipePastStart={goToPrevProject}
+          onSwipePastEnd={goToNextProject}
         />
         <ProjectFooter
           description={project.description}

@@ -23,7 +23,7 @@ export type Project = {
   thumbImage: string;
   tags: string;
   description: string;
-  mainImage: string;
+  mainImage: string | string[]; // one image, or several shown as a carousel
   details?: string;
   link?: string;
   screenshots?: ProjectScreenshots;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { generateSeoMetadata } from "@/lib/seo";
+import { projectImages } from "@/lib/projectImages";
 import basics from "@/data/basics.json";
 import projectsData from "@/data/projects.json";
 import ProjectDetailClient from "@/components/ProjectDetailClient";
@@ -32,7 +33,7 @@ export const generateMetadata = async ({
     title: `WebEquate | ${project.name}`,
     description: project.description,
     path: `/featured/${project.id}`,
-    ogImage: `/${project.mainImage}`,
+    ogImage: projectImages(project).map((src) => `/${src}`)[0],
     ogImageAlt: project.name,
     ogType: "article",
     robots: {

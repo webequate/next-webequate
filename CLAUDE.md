@@ -83,6 +83,7 @@ next-webequate/
 │   ├── ProjectFooter.tsx         # Project metadata: description, tags, links, screenshot links
 │   ├── ProjectGrid.tsx           # Responsive 2→3-col project thumbnail grid with hover overlay
 │   ├── ProjectHeader.tsx         # Project detail title + prev/next arrow navigation
+│   ├── ProjectImageCarousel.tsx  # Project image(s): chevrons + dots when there are several (client)
 │   ├── ScreenshotLink.tsx        # Device screenshot link with device-type icon
 │   ├── ServiceGrid.tsx           # 1→2-col service cards with dynamic react-icons/fa icons
 │   ├── Social.tsx                # Maps socialLinks array → SocialButton list
@@ -100,6 +101,7 @@ next-webequate/
 │   └── ContactForm.ts            # ContactForm interface (name, email, subject, message, website)
 │
 ├── lib/
+│   ├── projectImages.ts          # projectImages(): mainImage as a list (string or array)
 │   ├── seo.ts                    # generateSeoMetadata(): centralised Next.js Metadata factory
 │   ├── adminEmail.ts             # sendAdminEmail(): ADMIN_EMAIL_TO only, never EMAIL_TO/EMAIL_CC
 │   └── botCheckAlert.ts          # Spam-check failure alert: error-code explanations, throttle
@@ -255,7 +257,7 @@ type Project = {
   thumbImage: string;      // Path relative to public/: used in ProjectGrid
   tags: string;            // Comma-separated tag string
   description: string;
-  mainImage: string;       // Path relative to public/: used in ProjectDetailClient
+  mainImage: string | string[]; // Path(s) relative to public/. An array shows as a carousel
   details?: string;        // URL for "Further Details" external link
   link?: string;           // URL for "Live Site" external link
   screenshots?: ProjectScreenshots;
@@ -346,7 +348,7 @@ export const generateMetadata = async ({ params }) => {
     title: `WebEquate | ${project.name}`,
     description: project.description,
     path: `/projects/${project.id}`,
-    ogImage: `/${project.mainImage}`,  // relative path is made absolute automatically
+    ogImage: projectImages(project).map((src) => `/${src}`)[0], // first image; made absolute
     ogImageAlt: project.name,
     ogType: "article",
     // robots: { index: false } for /featured/[id]
@@ -411,7 +413,7 @@ import { generateSeoMetadata } from "@/lib/seo";
 
 ### Server vs client components
 
-The default is server component. Add `"use client"` only when the component needs browser APIs, event handlers, or React hooks. Currently client components: `Footer`, `Header`, `PageTransition`, `ProjectDetailClient`, `ContactForm`, `ThemeSwitcher`, `providers.tsx`.
+The default is server component. Add `"use client"` only when the component needs browser APIs, event handlers, or React hooks. Currently client components: `Footer`, `Header`, `PageTransition`, `ProjectDetailClient`, `ProjectImageCarousel`, `ContactForm`, `ThemeSwitcher`, `providers.tsx`.
 
 ### TypeScript
 
@@ -480,7 +482,7 @@ Project detail is split across two files:
 - `app/projects/[id]/page.tsx` (server) — handles `generateStaticParams`, `generateMetadata`, prev/next index lookup, `notFound()` on invalid ID.
 - `components/ProjectDetailClient.tsx` (client) — handles the swipe gesture listener, router navigation, and renders `Header`, `ProjectHeader`, image, `ProjectFooter`, `Footer`.
 
-Swipe navigation is mobile-only: the `isMobile` state gates the `onSwipedLeft`/`onSwipedRight` handlers so desktop trackpad swipes don't trigger page navigation.
+Images come from `projectImages(project)`: `mainImage` may be one path or an array. `ProjectImageCarousel` is keyed by `project.id` so it restarts at the first image on each project. Swiping moves between a project's images; swiping past the first or last image moves to the previous/next project, and that is mobile-only (the `isMobile` state gates it) so desktop trackpad swipes don't trigger page navigation.
 
 ### Service icons
 
@@ -517,6 +519,7 @@ For dynamic routes, always use `generateSeoMetadata()` from `lib/seo.ts` — it 
 | `Footer` | Yes | `name: string, socialLinks: SocialLink[]` | Active-link detection; hidden on mobile (`.hidden.sm:flex`) |
 | `Layout` | No | `children` | `<main>` wrapper with border, padding; used in root layout |
 | `PageTransition` | Yes | `children` | Re-mounts on route change via `key={pathname}`; applies `.page-transition` class |
+| `ProjectImageCarousel` | Yes | `images: string[], name, onSwipePastStart?, onSwipePastEnd?` | One image: plain image. Several: chevrons, dots (`aria-current` on the shown one), swipe; swiping past either end calls the callback |
 | `ProjectDetailClient` | Yes | `name, socialLinks, project, prevProject, nextProject, path` | `path` must be `"projects"` or `"featured"` — used to build navigation URLs |
 | `ProjectGrid` | No | `projects: Project[], path: string` | `path` controls link target (`/projects/{id}` vs `/featured/{id}`) |
 | `ServiceGrid` | No | `services: Service[]` | Dynamic icon lookup from `react-icons/fa`; falls back to error span on unknown key |
@@ -591,6 +594,8 @@ The project uses **Vitest** with **React Testing Library** and **jsdom**. All te
 | `__tests__/lib/seo.test.ts` | `generateSeoMetadata()` — canonical URLs, OG image handling, Twitter cards, robots settings |
 | `__tests__/components/ContactForm.test.tsx` | Field rendering, input state, Turnstile gating and re-verification, loading state, success/error/network paths, fetch payload (honeypot + token), spam-check failure message, retry, timeout and failure reporting |
 | `__tests__/components/SocialButton.test.tsx` | Icon per social name, href, `target="_blank"`, unknown name fallback |
+| `__tests__/components/ProjectImageCarousel.test.tsx` | Single image, no images, arrows, dots, current-dot marking, disabled ends |
+| `__tests__/lib/projectImages.test.ts` | String vs array `mainImage`, blank entries skipped |
 | `__tests__/components/ProjectHeader.test.tsx` | Title, prev/next links, invisible placeholders, path-based hrefs |
 | `__tests__/components/ContactDetails.test.tsx` | All conditional fields, mailto and https link construction |
 | `__tests__/components/ScreenshotLink.test.tsx` | Label text, href construction, `target="_blank"`, fallback icon |
