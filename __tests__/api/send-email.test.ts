@@ -34,9 +34,20 @@ const post = (body: unknown, headers: Record<string, string> = {}) =>
   );
 
 // Stands in for Cloudflare's siteverify endpoint.
-const stubCloudflare = (success: boolean) => {
+// Answers like the real API: the token was solved on webequate.com for the
+// contact form's action.
+const stubCloudflare = (
+  success: boolean,
+  solved: { hostname?: string; action?: string } = {}
+) => {
   const spy = vi.fn().mockResolvedValue({
-    json: () => Promise.resolve({ success }),
+    ok: true,
+    json: () =>
+      Promise.resolve({
+        success,
+        hostname: solved.hostname ?? "webequate.com",
+        action: solved.action ?? "contact",
+      }),
   });
   vi.stubGlobal("fetch", spy);
   return spy;
@@ -44,6 +55,7 @@ const stubCloudflare = (success: boolean) => {
 
 beforeEach(() => {
   vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://webequate.com");
   vi.stubEnv("GMAIL_USER", "sender@gmail.com");
   vi.stubEnv("GMAIL_APP_PASS", "app-pass");
   vi.stubEnv("EMAIL_FROM", "site@webequate.com");
@@ -135,6 +147,25 @@ describe("POST /api/send-email", () => {
 
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ message: "Bot verification failed" });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("rejects a token solved on a different site and sends nothing", async () => {
+    stubCloudflare(true, { hostname: "some-other-site.com" });
+
+    const res = await post(validBody, { Host: "webequate.com" });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ message: "Bot verification failed" });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("rejects a token issued for a different action and sends nothing", async () => {
+    stubCloudflare(true, { action: "login" });
+
+    const res = await post(validBody);
+
+    expect(res.status).toBe(400);
     expect(sendMail).not.toHaveBeenCalled();
   });
 

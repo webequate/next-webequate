@@ -7,6 +7,7 @@ import { ContactForm as ContactFormData } from "@/interfaces/ContactForm";
 import Heading from "@/components/Heading";
 import FormInput from "@/components/FormInput";
 import useBotCheckFailureReport from "@/hooks/useBotCheckFailureReport";
+import { TURNSTILE_ACTION } from "@/lib/turnstile";
 
 /** If the spam check hasn't succeeded, failed or asked for a click by then, treat it as stuck. */
 export const BOT_CHECK_TIMEOUT_MS = 20000;
@@ -206,7 +207,11 @@ const ContactForm: React.FC = () => {
             scriptOptions={{
               onError: () => failBotCheck("script-load-failed"),
             }}
-            options={{ theme: "auto", appearance: "interaction-only" }}
+            options={{
+              action: TURNSTILE_ACTION,
+              theme: "auto",
+              appearance: "interaction-only",
+            }}
           />
         </div>
 
