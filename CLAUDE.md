@@ -632,7 +632,7 @@ npm run dev            # dev server on port 5555 (Turbopack)
 npm run build          # production build
 npm run lint           # eslint . (ESLint v10 flat config)
 npm run format         # prettier --write on all source files
-npm run build:sitemap  # next-sitemap + custom sort script
+npm run build:sitemap  # production build + next-sitemap + sort + check (fails if the sitemap is empty)
 npm test               # vitest run (single pass)
 npm run test:watch     # vitest (watch mode)
 ```
