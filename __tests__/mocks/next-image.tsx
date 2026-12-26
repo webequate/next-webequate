@@ -18,7 +18,6 @@ const MockNextImage = ({
   fill: _fill,
   ...rest
 }: MockImageProps) => (
-  // eslint-disable-next-line @next/next/no-img-element
   <img src={src} alt={alt} width={width} height={height} {...rest} />
 );
 

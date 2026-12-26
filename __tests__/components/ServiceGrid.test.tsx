@@ -8,6 +8,7 @@ const makeService = (overrides: Partial<Service> = {}): Service => ({
   title: "Web Design",
   description: "Beautiful websites.",
   icon: "FaCode",
+  status: { active: true, activeOrder: 1, featured: false, featuredOrder: 0 },
   ...overrides,
 });
 

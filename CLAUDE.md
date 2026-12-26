@@ -17,7 +17,7 @@ This is one of a family of 9 similar Next.js projects managed by Webequate. The 
 | Tailwind CSS | 3.x | PostCSS pipeline |
 | ESLint | 9 | Flat config (`eslint.config.mjs`) |
 | Prettier | 3.x | Integrated via `eslint-plugin-prettier` |
-| Nodemailer | 8 | Contact form email (Gmail SMTP) |
+| Nodemailer | 11 | Contact form email (Gmail SMTP) |
 | Deployment | Vercel | Node 24, no custom build command |
 
 ---
@@ -570,13 +570,13 @@ The project uses **Vitest** with **React Testing Library** and **jsdom**. All te
 | `vite-tsconfig-paths` | 5.x | Resolves `@/` alias inside tests |
 | `@testing-library/react` | 16.x | React component rendering (React 19 compatible) |
 | `@testing-library/user-event` | 14.x | Realistic user interactions |
-| `@testing-library/jest-dom` | 6.x | DOM assertion matchers |
+| `@testing-library/jest-dom` | 8.x | DOM assertion matchers |
 | `@testing-library/dom` | 10.x | Peer dependency for `@testing-library/react` |
 
 ### Configuration
 
 - **`vitest.config.ts`** — Vite config for Vitest: `jsdom` environment, globals enabled, `vitest.setup.ts` as setup file, regex aliases for `next/image` and `next/link` pointing to lightweight stub components in `__tests__/mocks/`.
-- **`vitest.setup.ts`** — Imports `@testing-library/jest-dom` to extend `expect` with DOM matchers.
+- **`vitest.setup.ts`** — Imports `@testing-library/jest-dom/vitest` to extend `expect` with DOM matchers.
 - **`vitest.d.ts`** — Triple-slash references for `vitest/globals` and `@testing-library/jest-dom` type declarations; picked up automatically by TypeScript without modifying `tsconfig.json`.
 
 ### Mocks
@@ -667,3 +667,4 @@ The following changes were made to reach the current state from a Next.js 15 / N
 5. **Dead code removal** — removed duplicate `switch` case in `TagLink`, unused `Link` import in `ProjectFooter`, unused `catch` binding in `ContactForm`, unused destructured props prefixed with `_` in `AboutDetails` and `route.ts`.
 6. **tsconfig cleanup** — target `es5`→`es2022`, `moduleResolution: node`→`bundler`, `jsx: preserve`→`react-jsx`, expanded include/exclude paths.
 7. **Node.js 24 LTS** — `.nvmrc`, `vercel.json`, `engines` all updated.
+8. **December 2026 refresh** — Next.js 16.5, React 19.3, `nodemailer` 8→11 (ships its own types; `@types/nodemailer` removed), `sharp` 0.35, Vitest 5, jsdom 31, jest-dom 8. `vite` is now an explicit devDependency (Vitest 5 needs it). `npm audit` clean.
