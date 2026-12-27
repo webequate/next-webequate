@@ -2,6 +2,7 @@
 import TagLink from "@/components/TagLink";
 import ExternalLink from "@/components/ExternalLink";
 import ScreenshotLink from "@/components/ScreenshotLink";
+import { parseTags } from "@/lib/tags";
 
 interface ProjectFooterProps {
   description: string;
@@ -26,11 +27,11 @@ const ProjectFooter: React.FC<ProjectFooterProps> = ({
   laptop,
   desktop,
 }) => {
-  const splitTags = tags.split(", ");
+  const splitTags = parseTags(tags);
   return (
     <div className="text-base text-center items-center mx-auto">
       <p className="mb-4 md:mb-6">{description}</p>
-      {tags && (
+      {splitTags.length > 0 && (
         <div className="flex flex-wrap mx-auto justify-center items-center gap-y-2 mb-4 md:mb-6">
           <div className="hidden md:flex md:mr-6">Tags: </div>
           {splitTags.map((tag, index) => (

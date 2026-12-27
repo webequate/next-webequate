@@ -51,8 +51,10 @@ next-webequate/
 │   ├── projects/
 │   │   ├── layout.tsx            # Pass-through layout with shared metadata
 │   │   ├── page.tsx              # All active projects grid
-│   │   └── [id]/
-│   │       └── page.tsx          # Server component: generateMetadata, generateStaticParams, prev/next
+│   │   ├── [id]/
+│   │   │   └── page.tsx          # Server component: generateMetadata, generateStaticParams, prev/next
+│   │   └── tag/[tag]/
+│   │       └── page.tsx          # Active projects with one tag; robots: no-index
 │   ├── featured/
 │   │   └── [id]/
 │   │       └── page.tsx          # Server component: same as projects/[id] but robots: no-index
@@ -101,6 +103,7 @@ next-webequate/
 │   └── ContactForm.ts            # ContactForm interface (name, email, subject, message, website)
 │
 ├── lib/
+│   ├── tags.ts                   # parseTags(), tagSlug(), allTags(), projectsWithTag()
 │   ├── projectImages.ts          # projectImages(): mainImage as a list (string or array)
 │   ├── seo.ts                    # generateSeoMetadata(): centralised Next.js Metadata factory
 │   ├── adminEmail.ts             # sendAdminEmail(): ADMIN_EMAIL_TO only, never EMAIL_TO/EMAIL_CC
@@ -139,7 +142,7 @@ next-webequate/
 ├── eslint.config.mjs             # ESLint v10 flat config
 ├── postcss.config.js             # PostCSS for Tailwind
 ├── .prettierrc.json              # Formatting rules
-├── next-sitemap.config.js        # Sitemap config; excludes /featured and /featured/**
+├── next-sitemap.config.js        # Sitemap config; excludes /featured, /featured/** and /projects/tag/**
 ├── vercel.json                   # NODE_VERSION: 24.15.0
 ├── .nvmrc                        # Node 24
 └── .env.template                 # Environment variable reference
@@ -196,7 +199,7 @@ All variables are required in production unless marked optional. Copy `.env.temp
 | **Google Tag Manager** | Injected via `@next/third-parties` `<GoogleTagManager>` in the root layout. Controlled by `NEXT_PUBLIC_GTM_ID`. |
 | **Google Fonts** | Russo One (weight 400) loaded via `next/font/google` in `app/layout.tsx` as a CSS variable (`--font-russo-one`). This is not an `@import` — it goes through Next.js font optimization. |
 | **Vercel** | Deployment platform. No custom build command — Vercel auto-detects Next.js. Node version set in `vercel.json`. |
-| **next-sitemap** | Generates `sitemap.xml` and `robots.txt` at build time via `npm run build:sitemap`. Config in `next-sitemap.config.js`. Excludes `/featured` and `/featured/**` from the sitemap. |
+| **next-sitemap** | Generates `sitemap.xml` and `robots.txt` at build time via `npm run build:sitemap`. Config in `next-sitemap.config.js`. Excludes `/featured`, `/featured/**` and `/projects/tag/**` from the sitemap. |
 
 ---
 
@@ -255,7 +258,7 @@ type Project = {
   type: string;            // Free-form label (e.g., "Next.js", "WordPress")
   company: string;
   thumbImage: string;      // Path relative to public/: used in ProjectGrid
-  tags: string;            // Comma-separated tag string
+  tags: string;            // Comma-separated; each tag links to /projects/tag/{slug}
   description: string;
   mainImage: string | string[]; // Path(s) relative to public/. An array shows as a carousel
   details?: string;        // URL for "Further Details" external link
@@ -321,6 +324,7 @@ These types exist for a potential experience/résumé section. There is no `data
 | `/services` | `app/services/page.tsx` | Full ServiceGrid of all active services |
 | `/projects` | `app/projects/page.tsx` | ProjectGrid of all active projects |
 | `/projects/[id]` | `app/projects/[id]/page.tsx` | SEO-indexed project detail with prev/next |
+| `/projects/tag/[tag]` | `app/projects/tag/[tag]/page.tsx` | Active projects with that tag; `robots: { index: false }`, not in the sitemap |
 | `/featured/[id]` | `app/featured/[id]/page.tsx` | Same as `/projects/[id]` but `robots: { index: false }` |
 | `/api/send-email` | `app/api/send-email/route.ts` | POST: contact form handler; GET: health check |
 | `/api/bot-check-failure` | `app/api/bot-check-failure/route.ts` | POST: emails ADMIN_EMAIL_TO when a visitor can't pass the spam check |
@@ -371,7 +375,7 @@ Simple pages (`/about`, `/contact`, `/services`, `/projects`) declare metadata i
 
 ### Sitemap
 
-`next-sitemap.config.js` generates sitemap and robots.txt. `/featured` and `/featured/**` are explicitly excluded so featured-only project pages don't appear in the sitemap.
+`next-sitemap.config.js` generates sitemap and robots.txt. `/featured` and `/featured/**` are explicitly excluded so featured-only project pages don't appear in the sitemap. `/projects/tag/**` is excluded too, because tag pages repeat the `/projects` grid.
 
 ---
 
@@ -535,7 +539,7 @@ For dynamic routes, always use `generateSeoMetadata()` from `lib/seo.ts` — it 
 | `SocialButton` | No | `name: string, url: string` | Supports: github, linkedin, twitter, facebook, instagram, youtube |
 | `Heading` | No | `text: string` | Renders `<h2>` with `.text-gradient-dark dark:text-gradient-light` |
 | `HomeButton` | No | — | **Unused** — not imported by any page or component |
-| `TagLink` | No | `name: string` | Renders `<Link href="#">` (link target is a placeholder) |
+| `TagLink` | No | `name: string` | Links to `/projects/tag/{slug}`; the slug comes from `tagSlug()` (`Next.js` → `next-js`) |
 | `ExternalLink` | No | `name: string, url: string` | Opens in new tab; external link icon from `react-icons/fi` |
 | `ScreenshotLink` | No | `name, path, url` | Device icon determined by `name` value |
 | `FormInput` | No | `inputLabel, labelFor, inputType, inputId, inputName, placeholderText, ariaLabelName, onChange, value` | |
@@ -596,10 +600,11 @@ The project uses **Vitest** with **React Testing Library** and **jsdom**. All te
 | `__tests__/components/SocialButton.test.tsx` | Icon per social name, href, `target="_blank"`, unknown name fallback |
 | `__tests__/components/ProjectImageCarousel.test.tsx` | Single image, no images, arrows, dots, current-dot marking, disabled ends |
 | `__tests__/lib/projectImages.test.ts` | String vs array `mainImage`, blank entries skipped |
+| `__tests__/lib/tags.test.ts` | Tag parsing, slugs, de-duplication, filtering projects by tag |
 | `__tests__/components/ProjectHeader.test.tsx` | Title, prev/next links, invisible placeholders, path-based hrefs |
 | `__tests__/components/ContactDetails.test.tsx` | All conditional fields, mailto and https link construction |
 | `__tests__/components/ScreenshotLink.test.tsx` | Label text, href construction, `target="_blank"`, fallback icon |
-| `__tests__/components/ProjectFooter.test.tsx` | Description, tag splitting, links section, screenshots section |
+| `__tests__/components/ProjectFooter.test.tsx` | Description, tag splitting, tag page links, links section, screenshots section |
 | `__tests__/components/ServiceGrid.test.tsx` | Title/description, valid icon, invalid icon fallback text |
 | `__tests__/api/send-email.test.ts` | Contact route: Turnstile verification, Gmail send, honeypot, validation, HTML escaping, error handling |
 | `__tests__/api/bot-check-failure.test.ts` | Alert route: ADMIN_EMAIL_TO only, content, Reply-To, sanitising, honeypot, 30-minute throttle, error-code text |

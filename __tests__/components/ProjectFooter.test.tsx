@@ -17,6 +17,18 @@ describe("ProjectFooter", () => {
     expect(screen.getByText("Next.js")).toBeInTheDocument();
   });
 
+  it("links each tag to its tag page", () => {
+    render(<ProjectFooter {...BASE} tags="Web Development, Next.js" />);
+    expect(screen.getByRole("link", { name: "Web Development" })).toHaveAttribute(
+      "href",
+      "/projects/tag/web-development"
+    );
+    expect(screen.getByRole("link", { name: "Next.js" })).toHaveAttribute(
+      "href",
+      "/projects/tag/next-js"
+    );
+  });
+
   it("renders no tag elements when tags is empty", () => {
     render(<ProjectFooter {...BASE} tags="" />);
     expect(screen.queryByText("Tags:")).not.toBeInTheDocument();
