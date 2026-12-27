@@ -102,7 +102,10 @@
     "thumbImage": "images/portfolio/ai.jpg",
     "tags": "Web Development, Responsive Design, Social Media, Next.js, React, TypeScript, TailwindCSS",
     "description": "A responsive web site showcasing AI image and video generation, built with Next.js, React, TypeScript, and TailwindCSS.",
-    "mainImage": "images/portfolio/modals/m-ai.jpg",
+    "mainImage": [
+      "images/portfolio/modals/ai/ai-01.png",
+      "images/portfolio/modals/ai/ai-02.png"
+    ],
     "link": "https://allenalienai.com",
     "status": {
       "active": true,
