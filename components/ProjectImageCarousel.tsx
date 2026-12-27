@@ -53,7 +53,7 @@ const ProjectImageCarousel: React.FC<ProjectImageCarouselProps> = ({
       src={`/${images[current]}`}
       alt={hasMultiple ? `${name} - image ${current + 1} of ${count}` : name}
       width={1022}
-      height={662}
+      height={681}
       priority={current === 0}
       sizes="(max-width: 1022px) 100vw, 1022px"
       className="mx-auto w-full max-w-[1022px] h-auto ring-1 ring-dark-3 dark:ring-light-3"
